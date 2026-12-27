@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+  <title>DEAD SECTOR</title>
+  <style>
+    :root{--lime:#d9ff43;--red:#ff4a31;--ink:#090d0c}
+    *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#090d0c;color:#e8eee9;font-family:"Trebuchet MS",Arial,sans-serif}
+    canvas{display:block;width:100%;height:100%;image-rendering:auto}
+    #grain{position:fixed;inset:-50%;pointer-events:none;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");animation:noise .18s steps(2) infinite}
+    @keyframes noise{0%{transform:translate(0,0)}25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}100%{transform:translate(-3%,-1%)}}
+    .hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 8px #000}
+    #topbar{position:absolute;top:20px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start}
+    .brand{font-weight:900;font-size:14px;letter-spacing:4px;color:#e8eee9}.brand b{color:var(--lime)}
+    #objective{margin-top:7px;font-size:11px;letter-spacing:2px;color:#aab3ae}
+    #wavebox{text-align:right}.mini{font-size:10px;letter-spacing:3px;color:#b2bbb6}#wave{font-size:29px;font-weight:900;line-height:1}
+    #health{position:absolute;left:28px;bottom:25px;width:210px}#healthrow{display:flex;align-items:flex-end;gap:9px}.heart{color:var(--lime);font-size:18px}#hptext{font-size:29px;font-weight:900}#hplabel{font-size:9px;letter-spacing:3px;color:#aab3ae;margin-left:3px}
+    #hpbar{height:5px;background:#242b28;margin-top:7px}.fill{height:100%;width:100%;background:var(--lime);box-shadow:0 0 12px #d9ff4355}
+    #ammo{position:absolute;right:28px;bottom:20px;text-align:right}.ammo-num{font-size:52px;font-weight:900;line-height:.9}.ammo-total{font-size:15px;color:#bbc4bf}.ammo-name{margin-top:9px;font-size:10px;letter-spacing:3px;color:#bbc4bf}
+    #crosshair{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%)}#crosshair:before,#crosshair:after{content:"";position:absolute;background:#edf4ef;box-shadow:0 0 5px #000}.hit #crosshair:before,.hit #crosshair:after{background:var(--red)}#crosshair:before{width:2px;height:28px;left:13px}#crosshair:after{height:2px;width:28px;top:13px}
+    #damage{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,transparent 45%,rgba(255,30,12,.72) 100%);transition:opacity .12s}
+    #toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:13px;letter-spacing:5px;color:var(--lime);opacity:0;transition:.25s}
+    #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(5,8,7,.94),rgba(5,8,7,.55),rgba(5,8,7,.9));pointer-events:auto}
+    #overlay.hidden{display:none}.panel{width:min(760px,86vw);border-left:2px solid var(--lime);padding:18px 38px 24px}.panel.upgrade-panel{width:min(920px,92vw)}.eyebrow{color:var(--lime);font-size:11px;letter-spacing:6px;margin-bottom:12px}h1{font-size:clamp(48px,9vw,112px);line-height:.78;margin:0 0 28px;font-weight:950;letter-spacing:-7px}h1 span{color:var(--lime)}
+    .panel p{max-width:520px;color:#adb7b1;line-height:1.7;font-size:13px}.controls{display:flex;gap:24px;margin:20px 0}.control{font-size:10px;letter-spacing:2px;color:#7f8983}.control b{display:inline-grid;place-items:center;min-width:28px;height:28px;margin-right:7px;border:1px solid #4b554f;color:#e8eee9}
+    button{border:0;background:var(--lime);color:#11150f;font-weight:900;letter-spacing:3px;font-size:12px;padding:15px 22px;cursor:pointer;pointer-events:auto}button:hover{filter:brightness(1.08)}
+    #mobile{display:none;position:absolute;inset:0}.stick{position:absolute;width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,255,255,.18);bottom:115px;left:18px}.stick:after{content:"";position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(217,255,67,.25);left:38px;top:38px}.fire{position:absolute;width:82px;height:82px;border-radius:50%;border:1px solid rgba(217,255,67,.5);right:22px;bottom:155px;background:rgba(217,255,67,.12)}.reload{position:absolute;right:32px;bottom:95px;color:#cdd6d0;border:1px solid rgba(255,255,255,.25);border-radius:50%;width:48px;height:48px;text-align:center;line-height:48px;font-size:10px}
+    #upgradeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.upgrade-card{border:1px solid #3b443f;background:rgba(18,24,21,.82);padding:14px;text-align:left;color:#e8eee9;letter-spacing:0;min-height:112px}.upgrade-card:hover{border-color:var(--lime)}.upgrade-card .rank{font-size:9px;color:var(--lime);letter-spacing:2px}.upgrade-card h3{margin:8px 0 5px;font-size:14px}.upgrade-card p{font-size:10px;line-height:1.45;margin:0;color:#adb7b1}.upgrade-card strong{color:#fff}
+    @media(max-width:800px),(pointer:coarse){#mobile{display:block}.controls{display:none}.panel{padding:12px 22px}.brand{font-size:11px}#topbar{top:14px;left:16px}#health{left:16px;bottom:12px}#ammo{right:16px;bottom:12px}.ammo-num{font-size:38px}.stick{bottom:105px}.fire{bottom:125px}}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas><div id="grain"></div>
+  <div class="hud">
+    <div id="damage"></div>
+    <div id="topbar"><div><div class="brand">DEAD <b>SECTOR</b></div><div id="objective">SURVIVE THE NIGHT</div></div><div id="wavebox"><div class="mini">WAVE</div><div id="wave">01</div></div></div>
+    <div id="crosshair"></div><div id="toast">WAVE CLEARED</div>
+    <div id="health"><div id="healthrow"><span class="heart">♥</span><span id="hptext">100</span><span id="hplabel">VITALS</span></div><div id="hpbar"><div class="fill" id="hpfill"></div></div></div>
+    <div id="ammo"><div><span class="ammo-num" id="ammoNow">12</span> <span class="ammo-total">/ <span id="ammoReserve">72</span></span></div><div class="ammo-name">M7 &nbsp; CARBINE</div></div>
+    <div id="overlay"><div class="panel"><div class="eyebrow" id="eyebrow">QUARANTINE ZONE // 03:17 AM</div><h1 id="title">DEAD <span>SECTOR</span></h1><p id="desc">The perimeter is gone. Hold the abandoned checkpoint and clear every infected that crosses the barricade.</p><div class="controls"><div class="control"><b>WASD</b>MOVE</div><div class="control"><b>↗</b>AIM</div><div class="control"><b>M1</b>FIRE</div><div class="control"><b>R</b>RELOAD</div></div><button id="start">ENTER THE SECTOR</button></div></div>
+    <div id="mobile"><div class="stick" id="stick"></div><div class="fire" id="fire"></div><div class="reload" id="reload">R</div></div>
+  </div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr=1,game=false,paused=false,last=0,time=0,wave=1,score=0,shake=0;
+const player={x:500,y:500,a:0,hp:100,mag:12,reserve:72,reloading:0,fire:0};
+let zombies=[],particles=[],pickups=[],explosions=[],walls=[],keys={},mouse={x:0,y:0,dx:0,down:false};
+const weapons=[{name:'M7 CARBINE',mag:12,reserve:72,damage:1,spread:.12,color:'#d9ff43'},{name:'VX-9 SMG',mag:24,reserve:120,damage:.8,spread:.16,color:'#75e7ff'},{name:'RANGER SHOTGUN',mag:6,reserve:36,damage:1.6,spread:.32,color:'#ffb64a'}];
+let weaponIndex=0,perks={damage:0,armor:0,vitality:0,wallCharge:1},wallReady=true;
+const world=1000,spawnR=520;
+const wallPositions=[{x:220,y:500,h:160,v:false},{x:780,y:500,h:160,v:false},{x:500,y:220,h:160,v:true},{x:500,y:780,h:160,v:true}];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function rnd(a,b){return a+Math.random()*(b-a)}
+function spawnWave(n){zombies=[];const count=5+n*3;for(let i=0;i<count;i++){const a=rnd(0,Math.PI*2),r=rnd(300,480);zombies.push({x:player.x+Math.cos(a)*r,y:player.y+Math.sin(a)*r,hp:2+n*.35,maxHp:2+n*.35,speed:rnd(25,43)+n*3,hit:0,phase:rnd(0,6),type:Math.random()<.18?'brute':'normal'})}}
+function angleDiff(a,b){let d=((b-a+Math.PI)%(Math.PI*2))-Math.PI;return d< -Math.PI?d+Math.PI*2:d}
+function start(){document.getElementById('overlay').classList.add('hidden');game=true;paused=false;weaponIndex=0;perks={damage:0,armor:0,vitality:0,wallCharge:1};player.hp=100;player.mag=12;player.reserve=72;player.x=500;player.y=500;wallReady=true;walls=wallPositions.map(w=>({...w,hp:100}));wave=1;score=0;spawnWave(1);last=performance.now();}
+document.getElementById('start').onclick=start;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='r')reload()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('mousemove',e=>{mouse.dx+=e.movementX;mouse.x=e.clientX;mouse.y=e.clientY});canvas.addEventListener('mousedown',()=>{mouse.down=true});addEventListener('mouseup',()=>mouse.down=false);canvas.addEventListener('contextmenu',e=>e.prevent; 
+function reload(){if(player.reloading||player.mag===12||player.reserve<=0)return;player.reloading=1.25}
+function shoot(){if(!game||paused||player.reloading>0||player.fire>0)return;if(player.mag<=0){reload();return}player.mag--;player.fire=.12;shake=5;const ca=Math.cos(player.a),sa=Math.sin(player.a);let target=null,best=Infinity;for(const z of zombies){const dx=z.x-player.x,dy=z.y-player.y,d=Math.hypot(dx,dy);const a=Math.atan2(dy,dx);if(d<900&&Math.abs(angleDiff(player.a,a))<.12&&d<best){best=d;target=z}}if(target){target.hp-=1;target.hit=.14;for(let i=0;i<8;i++)particles.push({x:target.x,y:target.y,vx:rnd(-90,90),vy:rnd(-90,90),life:rnd(.15,.5),color:'#ff3d26'});if(target.hp<=0){score+=target.type==='brute'?250:100;for(let i=0;i<16;i++)particles.push({x:target.x,y:target.y,vx:rnd(-140,140),vy:rnd(-140,140),life:rnd(.3,.8),color:'#9db44a'});if(Math.random()<.12)pickups.push({x:target.x,y:target.y,type:Math.random()<.7?'ammo':'med'});zombies.splice(zombies.indexOf(target),1)}}}
+function update(dt){if(!game||paused)return;time+=dt;mouse.dx*=.8;player.a+=mouse.dx*.0022;if(keys.d||keys.arrowright)player.a+=dt*.001?1.7*dt:0;if(keys.a||keys.arrowleft)player.a-=dt*1.7;
+ let fx=0,fy=0;if(keys.w||keys.arrowup)fy+=1;if(keys.s||keys.arrowdown)fy-=1;if(keys.d)fx+=1;if(keys.a)fx-=1;const sp=170*dt,ca=Math.cos(player.a),sa=Math.sin(player.a);player.x+=(-sa*fx+ca*fy)*sp;player.y+=(ca*fx+sa*fy)*sp;player.x=Math.max(35,Math.min(world-35,player.x));player.y=Math.max(35,Math.min(world-35,player.y));
+ if(mouse.down)shoot();player.fire-=dt;player.reloading-=dt;if(player.reloading>0&&player.reloading<.02){player.reloading=0;const n=Math.min(weapons[weaponIndex].mag-player.mag,player.reserve);player.mag+=n;player.reserve-=n}
+ for(const z of zombies){z.hit-=dt;z.phase+=dt*4;const dx=player.x-z.x,dy=player.y-z.y,d=Math.hypot(dx,dy)||1,a=Math.atan2(dy,dx);z.x+=Math.cos(a)*z.speed*dt;z.y+=Math.sin(a)*z.speed*dt;if(d<34){player.hp-=((z.type==='brute'?18:9)*dt);document.getElementById('damage').style.opacity=.55;if(player.hp<=0)gameOver()}}document.getElementById('damage').style.opacity*=.9;
+ for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];if(Math.hypot(p.x-player.x,p.y-player.y)<38){if(p.type==='ammo')player.reserve+=24;else player.hp=Math.min(100,player.hp+28);pickups.splice(i,1)}}
+ document.getElementById('hptext').textContent=Math.max(0,Math.ceil(player.hp));document.getElementById('hpfill').style.width=Math.max(0,player.hp)+'%';document.getElementById('ammoNow').textContent=player.mag;document.getElementById('ammoReserve').textContent=player.reserve;
+ if(zombies.length===0){wave++;spawnWave(wave);toast('WAVE '+String(wave).padStart(2,'0'))}
+ shake*=.85;
+}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,1400)}
+function gameOver(){game=false;document.getElementById('eyebrow').textContent='SIGNAL LOST // SCORE '+score;document.getElementById('title').innerHTML='YOU <span>DIED</span>';document.getElementById('desc').textContent='Wave '+wave+' reached. The sector claimed another survivor.';document.getElementById('start').textContent='RETURN TO SECTOR';document.getElementById('overlay').classList.remove('hidden')}
+function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);const sx=rnd(-shake,shake),sy=rnd(-shake,shake);ctx.save();ctx.translate(W/2-player.x,W/2-player.y);ctx.translate(sx,sy);
+ ctx.fillStyle='#181d19';ctx.fillRect(0,0,world,world);ctx.fillStyle='#111512';for(let y=0;y<world;y+=100)for(let x=0;x<world;x+=100){if((x+y)/100%2===0)ctx.fillRect(x,y,100,100)}ctx.strokeStyle='#2a302b';ctx.lineWidth=2;for(let i=0;i<=world;i+=100){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,world);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(world,i);ctx.stroke()}
+ // cracked concrete landmarks
+ ctx.fillStyle='#252b27';ctx.fillRect(120,170,210,28);ctx.fillRect(120,170,28,190);ctx.fillRect(730,650,180,30);ctx.fillRect(882,650,28,170);ctx.fillStyle='#777d73';ctx.globalAlpha=.18;ctx.fillRect(135,184,180,3);ctx.fillRect(744,663,150,3);ctx.globalAlpha=1;
+ // debris
+ ctx.fillStyle='#3a403a';for(let i=0;i<30;i++){const x=(i*137)%world,y=(i*233)%world;ctx.fillRect(x,y,6+(i%4)*3,3)}
+ for(const p of pickups){ctx.fillStyle=p.type==='ammo'?'#d9ff43':'#ff7563';ctx.beginPath();ctx.arc(p.x,p.y,9+Math.sin(time*5)*2,0,7);ctx.fill();ctx.fillStyle='#111';ctx.font='bold 11px Arial';ctx.fillText(p.type==='ammo'?'+':'♥',p.x-3,p.y+4)}
+ // zombies with 2D body/limb rendering
+ for(const z of zombies){const dx=z.x-player.x,dy=z.y-player.y,d=Math.hypot(dx,dy);if(d>700)continue;const a=Math.atan2(dy,dx),brute=z.type==='brute',s=brute?1.45:1;ctx.save();ctx.translate(z.x,z.y);ctx.rotate(a+Math.PI/2);ctx.fillStyle=z.hit>0?'#ff6a52':'#6f7d4d';ctx.beginPath();ctx.ellipse(0,0,15*s,22*s,0,0,7);ctx.fill();ctx.fillStyle=z.hit>0?'#d9bdaf':'#9a9d78';ctx.beginPath();ctx.arc(0,-13*s,11*s,0,7);ctx.fill();ctx.fillStyle='#d92f23';ctx.fillRect(-6*s,-15*s,3*s,3*s);ctx.fillRect(3*s,-15*s,3*s,3*s);ctx.strokeStyle='#20251e';ctx.lineWidth=6*s;ctx.beginPath();ctx.moveTo(-12*s,-2);ctx.lineTo(-21*s,12*Math.sin(z.phase)*s);ctx.moveTo(12*s,-2);ctx.lineTo(21*s,-12*Math.sin(z.phase)*s);ctx.stroke();ctx.restore()}
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4)}ctx.globalAlpha=1;
+ ctx.restore();
+ // player weapon and lighting
+ ctx.save();ctx.translate(W/2,H/2);ctx.rotate(-.03);ctx.fillStyle='rgba(4,7,6,.76)';ctx.beginPath();ctx.moveTo(-W*.9,-H*.9);ctx.lineTo(W*.9,-H*.9);ctx.lineTo(W*.9,H*.9);ctx.lineTo(-W*.9,H*.9);ctx.closePath();ctx.arc(0,0,Math.max(W,H)*.58,0,7,true);ctx.fill('evenodd');ctx.restore();
+ ctx.fillStyle='#141917';ctx.beginPath();ctx.moveTo(W*.5-45,H);ctx.lineTo(W*.5-34,H*.72);ctx.lineTo(W*.5+34,H*.72);ctx.lineTo(W*.5+56,H);ctx.fill();ctx.fillStyle='#2b302d';ctx.fillRect(W*.5-18,H*.72,36,50);ctx.fillStyle='#111';ctx.fillRect(W*.5-8,H*.68,16,95);if(player.fire>0){ctx.fillStyle='#eaff91';ctx.beginPath();ctx.moveTo(W*.5-14,H*.67);ctx.lineTo(W*.5,H*.54-rnd(0,18));ctx.lineTo(W*.5+14,H*.67);ctx.fill()}
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+// touch controls
+const stick=document.getElementById('stick');let joyX=0,joyY=0,lookTouch=null;
+stick.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});stick.addEventListener('touchmove',e=>{e.preventDefault();const r=stick.getBoundingClientRect(),t=e.touches[0];joyX=(t.clientX-(r.left+r.width/2))/55;joyY=(t.clientY-(r.top+r.height/2))/55;joyX=Math.max(-1,Math.min(1,joyX));joyY=Math.max(-1,Math.min(1,joyY))},{passive:false});stick.addEventListener('touchend',()=>{joyX=0;joyY=0});
+addEventListener('touchmove',e=>{if(e.touches.length&&e.target===canvas){e.preventDefault();const t=e.touches[0];if(lookTouch){player.a+=(t.clientX-lookTouch.x)*.008}lookTouch={x:t.clientX,y:t.clientY}}},{passive:false});addEventListener('touchend',()=>lookTouch=null);document.getElementById('fire').addEventListener('touchstart',e=>{e.preventDefault();mouse.down=true});document.getElementById('fire').addEventListener('touchend',()=>mouse.down=false);document.getElementById('reload').addEventListener('touchstart',e=>{e.preventDefault();reload()});
+setInterval(()=>{if(game){keys.w=joyY<-.25;keys.s=joyY>.25;keys.a=joyX<-.25;keys.d=joyX>.25}},30);
+</script>
+</body>
+</html>
